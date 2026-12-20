@@ -138,7 +138,9 @@ class AiWindow(private val idea: String? = null) : InputWindow.ExtendedInputWind
                     return@launch errorMessage("光标前没有可处理的文字")
                 }
                 val prompt = if (task == AiAction.Draft) requireNotNull(idea) else source
-                if (!service.aiAllowed || service.currentInputConnection !== connection) return@launch
+                if (!service.aiAllowed || service.currentInputConnection !== connection ||
+                    service.aiCursor != position
+                ) return@launch errorMessage("输入框或光标已改变，请重新生成")
                 val result = client.generate(task, prompt)
                 message(result).apply {
                     action("替换", true) { applyResult(connection, position, source, result, true) }
@@ -156,17 +158,23 @@ class AiWindow(private val idea: String? = null) : InputWindow.ExtendedInputWind
     private fun applyResult(connection: InputConnection, position: Int, source: String, result: String, replace: Boolean) {
         message("正在确认原文…").action("取消") { cancel() }
         job = service.lifecycleScope.launch {
-            if (!service.aiAllowed || service.currentInputConnection !== connection ||
-                readSource(connection) != source || service.aiCursor != position || position < source.length
-            ) return@launch errorMessage("原文或光标已改变，请重新生成")
-            connection.beginBatchEdit()
-            val success = try {
-                (!replace || source.isEmpty() || connection.setSelection(position - source.length, position)) &&
-                    connection.commitText(result, 1)
-            } finally {
-                connection.endBatchEdit()
+            try {
+                if (readSource(connection) != source || service.aiCursor != position ||
+                    position < source.length || !service.aiAllowed || service.currentInputConnection !== connection
+                ) return@launch errorMessage("原文或光标已改变，请重新生成")
+                connection.beginBatchEdit()
+                val success = try {
+                    (!replace || source.isEmpty() || connection.setSelection(position - source.length, position)) &&
+                        connection.commitText(result, 1)
+                } finally {
+                    connection.endBatchEdit()
+                }
+                if (success) windows.attachWindow(KeyboardWindow) else errorMessage("输入框不支持此操作")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                errorMessage("无法写入，请检查输入框状态")
             }
-            if (success) windows.attachWindow(KeyboardWindow) else errorMessage("输入框不支持此操作")
         }
     }
 }
