@@ -48,7 +48,7 @@ class AlphabetKey(
     Appearance.AltText(
         displayText = character,
         altText = punctuation,
-        textSize = 23f,
+        textSize = 22f,
         variant = variant
     ),
     setOf(
@@ -70,7 +70,7 @@ class AlphabetDigitKey(
     Appearance.AltText(
         displayText = character,
         altText = altText,
-        textSize = 23f
+        textSize = 22f
     ),
     setOf(
         Behavior.Press(KeyAction.FcitxKeyAction(character)),

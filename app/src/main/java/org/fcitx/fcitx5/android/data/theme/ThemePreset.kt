@@ -60,6 +60,37 @@ object ThemePreset {
         genericActiveForegroundColor = 0xffffffff
     )
 
+    val NaiwaLight = MaterialLight.copy(
+        name = "奶蛙 · 晨雾",
+        backgroundColor = 0xffedf0f4.toInt(),
+        keyboardColor = 0xffedf0f4.toInt(),
+        barColor = 0xffedf0f4.toInt(),
+        keyBackgroundColor = 0xffffffff.toInt(),
+        keyTextColor = 0xff202c38.toInt(),
+        altKeyBackgroundColor = 0xffd8dfe7.toInt(),
+        altKeyTextColor = 0xff516173.toInt(),
+        accentKeyBackgroundColor = 0xff147969.toInt(),
+        keyShadowColor = 0xffc5ced8.toInt(),
+        popupBackgroundColor = 0xffffffff.toInt(),
+        spaceBarColor = 0xffbac6d1.toInt()
+    )
+
+    val NaiwaDark = MaterialDark.copy(
+        name = "奶蛙 · 暮色",
+        backgroundColor = 0xff191e25.toInt(),
+        keyboardColor = 0xff191e25.toInt(),
+        barColor = 0xff191e25.toInt(),
+        keyBackgroundColor = 0xff39424e.toInt(),
+        keyTextColor = 0xfff1f5f9.toInt(),
+        altKeyBackgroundColor = 0xff29313c.toInt(),
+        altKeyTextColor = 0xffbcc8d5.toInt(),
+        accentKeyBackgroundColor = 0xff77d7bf.toInt(),
+        accentKeyTextColor = 0xff102f29.toInt(),
+        keyShadowColor = 0xff10151c.toInt(),
+        popupBackgroundColor = 0xff485667.toInt(),
+        spaceBarColor = 0xff637080.toInt()
+    )
+
     val PixelLight = Theme.Builtin(
         name = "PixelLight",
         isDark = false,
