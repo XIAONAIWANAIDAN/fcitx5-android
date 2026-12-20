@@ -16,7 +16,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v4
-      - run: sdkmanager --install "cmake;3.31.6"
+      - name: Install SDK components
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.1.0" "ndk;28.0.13004108" "cmake;3.31.6"
       - run: |
           sudo apt update
           sudo apt install -y extra-cmake-modules gettext
@@ -24,7 +27,19 @@ jobs:
       - name: Build debug APK (arm64 only)
         env:
           BUILD_ABI: arm64-v8a
-        run: ./gradlew :app:assembleDebug
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log || {
+            echo "::error::BUILD FAILED, last 80 lines:"
+            tail -n 80 build.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: naiwa-build-log
+          path: build.log
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: naiwa-ime-debug
