@@ -63,7 +63,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             enumList(
                 R.string.button_haptic_feedback,
                 "haptic_on_keypress",
-                InputFeedbackMode.FollowingSystem
+                InputFeedbackMode.Enabled
             )
         val hapticOnKeyUp = switch(
             R.string.button_up_haptic_feedback,
@@ -80,7 +80,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 R.string.button_vibration_milliseconds,
                 R.string.button_press,
                 "button_vibration_press_milliseconds",
-                0,
+                8,
                 R.string.button_long_press,
                 "button_vibration_long_press_milliseconds",
                 0,
@@ -101,7 +101,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 R.string.button_vibration_amplitude,
                 R.string.button_press,
                 "button_vibration_press_amplitude",
-                0,
+                65,
                 R.string.button_long_press,
                 "button_vibration_long_press_amplitude",
                 0,
@@ -121,7 +121,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val soundOnKeyPress = enumList(
             R.string.button_sound,
             "sound_on_keypress",
-            InputFeedbackMode.FollowingSystem
+            InputFeedbackMode.Disabled
         )
         val soundOnKeyPressVolume = int(
             R.string.button_sound_volume,

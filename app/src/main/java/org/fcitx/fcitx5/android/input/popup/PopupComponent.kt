@@ -59,7 +59,7 @@ class PopupComponent :
     private val popupRadius by lazy {
         context.dp(ThemeManager.prefs.keyRadius.getValue()).toFloat()
     }
-    private val hideThreshold = 100L
+    private val hideThreshold = 90L
 
     private val rootLocation = intArrayOf(0, 0)
     private val rootBounds: Rect = Rect()

@@ -22,6 +22,14 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 
 open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
 
+    override fun setPressed(pressed: Boolean) {
+        if (pressed == isPressed) return
+        super.setPressed(pressed)
+        if (AppPrefs.getInstance().advanced.disableAnimation.getValue()) return
+        val target = if (pressed) 0.96f else 1f
+        animate().scaleX(target).scaleY(target).setDuration(if (pressed) 80L else 110L).start()
+    }
+
     enum class SwipeAxis { X, Y }
 
     enum class GestureType { Down, Move, Up }
