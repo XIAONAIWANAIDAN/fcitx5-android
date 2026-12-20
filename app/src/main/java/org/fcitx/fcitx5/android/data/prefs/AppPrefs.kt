@@ -63,7 +63,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             enumList(
                 R.string.button_haptic_feedback,
                 "haptic_on_keypress",
-                InputFeedbackMode.Enabled
+                InputFeedbackMode.Disabled
             )
         val hapticOnKeyUp = switch(
             R.string.button_up_haptic_feedback,
