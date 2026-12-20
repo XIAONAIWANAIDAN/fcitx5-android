@@ -28,6 +28,11 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
         root.addView(it, FlexboxLayout.LayoutParams(size, size))
     }
 
+    val aiButton = toolButton(R.drawable.ic_naiwa_ai).apply {
+        contentDescription = "AI 写作"
+        setIconTint(theme.accentKeyBackgroundColor)
+    }
+
     val undoButton = toolButton(R.drawable.ic_baseline_undo_24).apply {
         contentDescription = ctx.getString(R.string.undo)
     }

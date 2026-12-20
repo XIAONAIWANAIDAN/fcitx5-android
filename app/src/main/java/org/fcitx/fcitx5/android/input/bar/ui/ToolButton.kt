@@ -52,6 +52,10 @@ class ToolButton(context: Context) : CustomGestureView(context) {
 
     fun iconAnimate(): ViewPropertyAnimator = image.animate()
 
+    fun setIconTint(@ColorInt color: Int) {
+        image.imageTintList = ColorStateList.valueOf(color)
+    }
+
     fun setIcon(@DrawableRes icon: Int) {
         image.imageResource = icon
     }

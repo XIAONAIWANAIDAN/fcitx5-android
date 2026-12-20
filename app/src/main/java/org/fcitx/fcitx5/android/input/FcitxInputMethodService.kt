@@ -47,6 +47,8 @@ import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.CapabilityFlags
+import org.fcitx.fcitx5.android.core.CapabilityFlag
+import org.fcitx.fcitx5.android.input.ai.allowsAi
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
@@ -101,6 +103,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private lateinit var decorView: View
     private lateinit var contentView: FrameLayout
     private var inputView: InputView? = null
+    val aiDraft get() = inputView?.draftRow?.takeIf { it.active }
+    val aiAllowed get() = currentInputEditorInfo?.allowsAi() == true &&
+        !capabilityFlags.has(CapabilityFlag.Password)
+    val aiCursor get() = selection.latest.takeIf { it.isEmpty() && composing.isEmpty() }?.start
     private var candidatesView: CandidatesView? = null
 
     private val navbarMgr = NavigationBarManager()
@@ -235,6 +241,31 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     private fun handleFcitxEvent(event: FcitxEvent<*>) {
+        aiDraft?.let { draft ->
+            when (event) {
+                is FcitxEvent.KeyEvent -> {
+                    val key = event.data
+                    if (!key.states.virtual) cachedKeyEvents.remove(key.timestamp)
+                    if (!key.up) {
+                        when (key.sym.sym) {
+                            FcitxKeyMapping.FcitxKey_BackSpace -> draft.backspace()
+                            FcitxKeyMapping.FcitxKey_Return -> draft.submit()
+                            else -> if (key.unicode > 0) draft.commit(Character.toString(key.unicode))
+                        }
+                    }
+                    return
+                }
+                is FcitxEvent.ClientPreeditEvent -> {
+                    draft.preedit(event.data.toString())
+                    return
+                }
+                is FcitxEvent.DeleteSurroundingEvent -> {
+                    draft.backspace(event.data.before)
+                    return
+                }
+                else -> Unit
+            }
+        }
         when (event) {
             is FcitxEvent.CommitStringEvent -> {
                 commitText(event.data.text, event.data.cursor)
@@ -426,6 +457,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun commitText(text: String, cursor: Int = -1) {
+        aiDraft?.let { it.commit(text); return }
         val ic = currentInputConnection ?: return
         // when composing text equals commit content, finish composing text as-is
         if (composing.isNotEmpty() && composingText.toString() == text) {
@@ -491,6 +523,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun deleteSelection() {
+        if (aiDraft != null) return
         val lastSelection = selection.latest
         if (lastSelection.isEmpty()) return
         selection.predict(lastSelection.start)
@@ -503,6 +536,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         ctrl: Boolean = false,
         shift: Boolean = false
     ) {
+        if (aiDraft != null) return
         var metaState = 0
         val eventTime = SystemClock.uptimeMillis()
         if (alt) {
@@ -533,6 +567,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun applySelectionOffset(offsetStart: Int, offsetEnd: Int = 0) {
+        if (aiDraft != null) return
         val lastSelection = selection.latest
         currentInputConnection?.also {
             val start = max(lastSelection.start + offsetStart, 0)
@@ -744,6 +779,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        inputView?.closeAi()
         // update selection as soon as possible
         // sometimes when restarting input, onUpdateSelection happens before onStartInput, and
         // initialSel{Start,End} is outdated. but it's the client app's responsibility to send
@@ -1067,6 +1103,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        inputView?.closeAi()
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
         decorLocationUpdated = false
         inputDeviceMgr.onFinishInputView()
@@ -1083,6 +1120,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInput() {
+        inputView?.closeAi()
         Timber.d("onFinishInput")
         postFcitxJob {
             focus(false)

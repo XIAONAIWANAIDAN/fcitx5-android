@@ -26,6 +26,8 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
+import org.fcitx.fcitx5.android.input.ai.AiWindow
+import org.fcitx.fcitx5.android.input.ai.DraftRow
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
 import org.fcitx.fcitx5.android.input.broadcast.PreeditEmptyStateComponent
 import org.fcitx.fcitx5.android.input.broadcast.PunctuationComponent
@@ -104,6 +106,16 @@ class InputView(
     private val preedit = PreeditComponent()
     private val commonKeyActionListener = CommonKeyActionListener()
     private val windowManager = InputWindowManager()
+    val draftRow = DraftRow(themedContext, theme) { idea ->
+        service.postFcitxJob { focusOutIn() }
+        if (idea != null) windowManager.attachWindow(AiWindow(idea))
+        else windowManager.attachWindow(KeyboardWindow)
+    }
+
+    fun closeAi() {
+        draftRow.clearDraft()
+        if (windowManager.showingAi) windowManager.attachWindow(KeyboardWindow)
+    }
     private val kawaiiBar = KawaiiBarComponent()
     private val horizontalCandidate = HorizontalCandidateComponent()
     private val keyboardWindow = KeyboardWindow()
@@ -233,8 +245,12 @@ class InputView(
                 centerVertically()
                 centerHorizontally()
             })
-            add(kawaiiBar.view, lParams(matchParent, dp(KawaiiBarComponent.HEIGHT)) {
+            add(draftRow, lParams(matchParent, dp(46)) {
                 topOfParent()
+                centerHorizontally()
+            })
+            add(kawaiiBar.view, lParams(matchParent, dp(KawaiiBarComponent.HEIGHT)) {
+                below(draftRow)
                 centerHorizontally()
             })
             add(leftPaddingSpace, lParams {
@@ -383,6 +399,7 @@ class InputView(
     }
 
     override fun onDetachedFromWindow() {
+        closeAi()
         advancedPrefs.unregisterOnChangeListener(onKeyboardSizeChangeListener)
         keyboardPrefs.unregisterOnChangeListener(onKeyboardSizeChangeListener)
         // clear DynamicScope, implies that InputView should not be attached again after detached.

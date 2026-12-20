@@ -35,6 +35,7 @@ class InputWindowManager : UniqueViewComponent<InputWindowManager, FrameLayout>(
     private val essentialWindows = mutableMapOf<EssentialWindow.Key, Pair<InputWindow, View?>>()
 
     private var currentWindow: InputWindow? = null
+    val showingAi get() = currentWindow is org.fcitx.fcitx5.android.input.ai.AiWindow
     private var currentView: View? = null
 
     private val disableAnimation by AppPrefs.getInstance().advanced.disableAnimation

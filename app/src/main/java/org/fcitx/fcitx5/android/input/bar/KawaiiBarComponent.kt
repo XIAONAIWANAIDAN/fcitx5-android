@@ -35,6 +35,9 @@ import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.input.ai.AiClient
+import org.fcitx.fcitx5.android.input.ai.AiWindow
+import org.fcitx.fcitx5.android.input.ai.allowsAi
 import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.State.ClickToAttachWindow
 import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.State.ClickToDetachWindow
 import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.State.Hidden
@@ -291,6 +294,14 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
                 onGestureListener = swipeHideKeyboardCallback
             }
             buttonsUi.apply {
+                aiButton.setOnClickListener {
+                    if (!service.aiAllowed || service.aiDraft != null) return@setOnClickListener
+                    if (AiClient.load(context)?.key.isNullOrBlank()) {
+                        android.widget.Toast.makeText(context, "请先到设置 → 虚拟键盘 → AI 写作设置填写 API Key", android.widget.Toast.LENGTH_LONG).show()
+                    } else {
+                        windowManager.attachWindow(AiWindow())
+                    }
+                }
                 undoButton.setOnClickListener {
                     service.sendCombinationKeyEvents(KeyEvent.KEYCODE_Z, ctrl = true)
                 }
@@ -432,6 +443,7 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
     }
 
     override fun onStartInput(info: EditorInfo, capFlags: CapabilityFlags) {
+        idleUi.buttonsUi.aiButton.visibility = if (info.allowsAi() && !capFlags.has(CapabilityFlag.Password)) View.VISIBLE else View.GONE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             idleUi.privateMode(info.imeOptions.hasFlag(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING))
         }
